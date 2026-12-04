@@ -1,5 +1,14 @@
 # JQ Radio & Podcasts
 
+[![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-green.svg)](LICENSE)
+![Versión](https://img.shields.io/badge/versión-0.1.0-blue.svg)
+![Android](https://img.shields.io/badge/Android-8.0%2B%20(API%2026)-3DDC84?logo=android&logoColor=white)
+![Kotlin](https://img.shields.io/badge/Kotlin-2.2.20-7F52FF?logo=kotlin&logoColor=white)
+![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?logo=jetpackcompose&logoColor=white)
+![Android Auto](https://img.shields.io/badge/Android%20Auto-compatible-3DDC84?logo=androidauto&logoColor=white)
+![Sin publicidad](https://img.shields.io/badge/publicidad-ninguna-success.svg)
+[![PRs bienvenidos](https://img.shields.io/badge/PRs-bienvenidos-brightgreen.svg)](#cómo-contribuir)
+
 > Aplicación nativa de Android, libre y sin publicidad, para escuchar emisoras de radio y podcasts de todo el mundo, también desde el coche con Android Auto.
 
 **Estado: versión 0.1.0, radio y podcasts funcionando.** Ya están la pantalla principal tipo radio de coche (vertical y horizontal), el buscador de emisoras con España por defecto y la música clasificada por géneros, los favoritos, los podcasts con seguimiento de lo escuchado, la reproducción en segundo plano y el servicio para Android Auto (este último aún sin probar en un coche). Faltan las descargas, OPML y el mapa. El resto del documento describe el objetivo completo.
@@ -139,7 +148,7 @@ Para verla en Android Auto con una compilación propia: en el teléfono, abrir l
 
 ## Cómo contribuir
 
-El proyecto está empezando y cualquier ayuda es bienvenida: ideas, diseño, código o traducciones. De momento, la mejor vía es abrir una *issue* para comentar la propuesta antes de enviar cambios.
+El proyecto está empezando y cualquier ayuda es bienvenida: ideas, diseño, código o traducciones. La mejor vía es abrir una *issue* para comentar la propuesta antes de enviar cambios. Los detalles están en [CONTRIBUTING.md](CONTRIBUTING.md).
 
 Si una emisora falta o tiene datos incorrectos, lo más útil es corregirla directamente en [Radio Browser](https://www.radio-browser.info/): así la mejora llega a todas las aplicaciones que usan esa base de datos.
 
