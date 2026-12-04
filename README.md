@@ -1,7 +1,7 @@
 # JQ Radio & Podcasts
 
 [![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-green.svg)](LICENSE)
-![Versión](https://img.shields.io/badge/versión-0.1.0-blue.svg)
+![Versión](https://img.shields.io/badge/versión-0.2.0-blue.svg)
 ![Android](https://img.shields.io/badge/Android-8.0%2B%20(API%2026)-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.2.20-7F52FF?logo=kotlin&logoColor=white)
 ![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?logo=jetpackcompose&logoColor=white)
@@ -11,7 +11,7 @@
 
 > Aplicación nativa de Android, libre y sin publicidad, para escuchar emisoras de radio y podcasts de todo el mundo, también desde el coche con Android Auto.
 
-**Estado: versión 0.1.0, radio y podcasts funcionando.** Ya están la pantalla principal tipo radio de coche (vertical y horizontal), el buscador de emisoras con España por defecto y la música clasificada por géneros, los favoritos, los podcasts con seguimiento de lo escuchado, la reproducción en segundo plano y el servicio para Android Auto (este último aún sin probar en un coche). Faltan las descargas, OPML y el mapa. El resto del documento describe el objetivo completo.
+**Estado: versión 0.2.0, radio, podcasts y mapa funcionando.** Ya están la pantalla principal tipo radio de coche (vertical y horizontal), el buscador de emisoras con España por defecto y la música clasificada por géneros, los favoritos, los podcasts con seguimiento de lo escuchado, la reproducción en segundo plano, el mapa con las emisoras sobre el globo y el servicio para Android Auto (este último aún sin probar en un coche). Faltan las descargas y OPML. El resto del documento describe el objetivo completo.
 
 ## Por qué
 
@@ -58,6 +58,7 @@ La facilidad de uso decide ante cualquier duda. En la práctica:
 - Al acercarse a una zona aparecen sus emisoras; un toque sobre una y empieza a sonar.
 - Es una sección aparte, pensada para descubrir, que no complica la pantalla principal.
 - Solo aparecen las emisoras que tienen coordenadas en el catálogo; el resto sigue disponible en el buscador.
+- Vista general con las emisoras más escuchadas del mundo; al acercarse se cargan las de la zona. Las que comparten el mismo punto (una ciudad, o el centro de un país cuando el catálogo no sabe más) se ofrecen en una lista.
 
 ### Podcasts
 
@@ -86,6 +87,7 @@ La facilidad de uso decide ante cualquier duda. En la práctica:
 | Directorio de podcasts | [Podcast Index](https://podcastindex.org/) | Sí (gratuita) | Índice abierto de podcasts. |
 | Directorio de podcasts (alternativa) | [iTunes Search API](https://performance-partners.apple.com/search-api) | No | Búsqueda sin clave, con límite de peticiones. |
 | Episodios | Feed RSS de cada podcast | No | El estándar que usan todos los directorios. La aplicación lee el feed directamente. |
+| Mapa base | [OpenFreeMap](https://openfreemap.org/) | No | Teselas vectoriales libres a partir de OpenStreetMap, sin clave ni registro. |
 
 Aclaraciones:
 
@@ -107,7 +109,7 @@ La aplicación usa el directorio de iTunes (búsqueda y lista de populares en Es
 | Reproducción | AndroidX Media3 (ExoPlayer y `MediaLibraryService`) |
 | Android Auto | El mismo `MediaLibraryService`, que expone el árbol de contenidos al coche |
 | Datos locales | Room (favoritos, suscripciones, episodios, progreso) y DataStore (ajustes) |
-| Mapa | Biblioteca de mapas libre con vista de globo (candidata: MapLibre; por confirmar) |
+| Mapa | [MapLibre GL JS](https://maplibre.org/) con proyección de globo, incluido en la aplicación y mostrado en un WebView (la versión nativa de MapLibre aún no dibuja el globo) |
 | Red | Retrofit u OkHttp con kotlinx.serialization, y un analizador de RSS |
 | Tareas en segundo plano | WorkManager (actualización de feeds, descargas) |
 | Inyección de dependencias | Manual, desde la clase `Application` (el proyecto es pequeño; se revisará si crece) |
@@ -137,14 +139,15 @@ Para verla en Android Auto con una compilación propia: en el teléfono, abrir l
 4. **Podcasts** (hecho): búsqueda, populares en España, añadir por RSS, seguir podcasts, episodios con estado (sin empezar, en curso, escuchado), "Estoy escuchando", favoritos con estrella, populares y exploración por temática, reanudar donde se dejó, velocidad y saltos.
 5. **Podcasts sin conexión**: descargas, actualización de feeds en segundo plano (hoy se actualizan al abrir la aplicación), OPML.
 6. **Android Auto para podcasts** (implementado, sin probar en coche): "Continuar" y podcasts seguidos.
-7. **Mapa**: globo con las emisoras geolocalizadas.
+7. **Mapa** (hecho): globo con las emisoras geolocalizadas, agrupadas al alejarse, y reproducción con un toque.
 8. **Publicación**: Google Play y F-Droid.
 
 ## Privacidad
 
 - Sin cuentas, sin analítica y sin publicidad.
 - Todos los datos del usuario permanecen en el dispositivo.
-- Las únicas conexiones de red son las consultas a los directorios indicados arriba y las propias emisiones o descargas de audio.
+- Las únicas conexiones de red son las consultas a los directorios indicados arriba, las teselas del mapa y las propias emisiones o descargas de audio.
+- Política completa en [PRIVACY.md](PRIVACY.md).
 
 ## Cómo contribuir
 

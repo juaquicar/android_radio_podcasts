@@ -74,6 +74,13 @@ private val GENRE_PATTERNS: Map<MusicGenre, Regex> = MusicGenre.entries.associat
 /** Stations under one heading (for music, a genre). */
 data class StationGroup(val title: String, val stations: List<Station>)
 
+/** Where the map is looking; kept so it reopens where the user left it. Starts over Spain. */
+data class MapCamera(val lat: Double = 40.2, val lon: Double = -3.7, val zoom: Double = 4.2)
+
+private data class MapViewport(val lat: Double, val lon: Double, val zoom: Double, val radiusMeters: Double)
+
+enum class MapStatus { LOADING, READY, FAILED }
+
 sealed interface Results {
     data object Loading : Results
     data object Failed : Results
@@ -112,6 +119,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val retry = MutableStateFlow(0)
 
+    /** Stations drawn on the map. It only grows, in arrival order, so the map can be sent just the new ones. */
+    private val _mapStations = MutableStateFlow<List<Station>>(emptyList())
+    val mapStations: StateFlow<List<Station>> = _mapStations
+
+    private val _mapStatus = MutableStateFlow(MapStatus.LOADING)
+    val mapStatus: StateFlow<MapStatus> = _mapStatus
+
+    var mapCamera = MapCamera()
+        private set
+
+    private val mapIds = HashSet<String>()
+    private val mapViewport = MutableStateFlow<MapViewport?>(null)
+    private val mapAreasLoaded = HashSet<String>()
+    private var mapRequested = false
+
     init {
         loadPopular()
         viewModelScope.launch {
@@ -138,6 +160,44 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
         }
+    }
+
+    /** Called when the map is first opened: the directory is not queried for users who never open it. */
+    fun loadMap() {
+        if (mapRequested && _mapStatus.value != MapStatus.FAILED) return
+        if (!mapRequested) {
+            mapRequested = true
+            viewModelScope.launch {
+                // Stations near where the user is looking are fetched once the map settles.
+                mapViewport.debounce(500).collectLatest { viewport ->
+                    if (viewport == null || viewport.zoom < MAP_DETAIL_ZOOM) return@collectLatest
+                    val radius = viewport.radiusMeters.coerceIn(20_000.0, 600_000.0).toInt()
+                    // One request per area and zoom step, not per pan.
+                    val cell = if (viewport.zoom < 7) 2.0 else if (viewport.zoom < 9) 0.5 else 0.15
+                    val key = "${Math.round(viewport.lat / cell)}:${Math.round(viewport.lon / cell)}:$cell"
+                    if (!mapAreasLoaded.add(key)) return@collectLatest
+                    runCatching { repository.geoStations(viewport.lat, viewport.lon, radius, MAP_AREA_LIMIT) }
+                        .onSuccess(::addMapStations)
+                        .onFailure { mapAreasLoaded.remove(key) }
+                }
+            }
+        }
+        viewModelScope.launch {
+            _mapStatus.value = MapStatus.LOADING
+            runCatching { repository.geoStations(limit = MAP_WORLD_LIMIT) }
+                .onSuccess { addMapStations(it); _mapStatus.value = MapStatus.READY }
+                .onFailure { _mapStatus.value = MapStatus.FAILED }
+        }
+    }
+
+    fun onMapMoved(lat: Double, lon: Double, zoom: Double, radiusMeters: Double) {
+        mapCamera = MapCamera(lat, lon, zoom)
+        mapViewport.value = MapViewport(lat, lon, zoom, radiusMeters)
+    }
+
+    private fun addMapStations(stations: List<Station>) {
+        val fresh = stations.filter { mapIds.add(it.uuid) }
+        if (fresh.isNotEmpty()) _mapStations.update { it + fresh }
     }
 
     private suspend fun search(filter: RadioFilter): Results.Loaded {
@@ -183,3 +243,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { repository.moveFavorite(station.uuid, delta) }
     }
 }
+
+/** The world view shows the most listened stations; closer than this, the ones of the area are added. */
+private const val MAP_DETAIL_ZOOM = 5.0
+private const val MAP_WORLD_LIMIT = 3000
+private const val MAP_AREA_LIMIT = 500

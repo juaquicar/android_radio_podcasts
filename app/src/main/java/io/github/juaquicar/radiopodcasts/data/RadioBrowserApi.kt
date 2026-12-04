@@ -12,7 +12,7 @@ import okhttp3.Request
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
-const val USER_AGENT = "JQRadioPodcasts/0.1 (Android; open source)"
+const val USER_AGENT = "JQRadioPodcasts/0.2 (Android; open source)"
 
 /**
  * Client for the community Radio Browser directory (https://www.radio-browser.info).
@@ -76,7 +76,43 @@ class RadioBrowserApi(
             addQueryParameter("hidebroken", "true")
             addQueryParameter("limit", limit.toString())
         }
-        return json.decodeFromString<List<StationDto>>(body)
+        return stations(body)
+            // The directory holds duplicates of popular stations: keep the most listened one.
+            .distinctBy { it.name.lowercase() }
+            .toList()
+    }
+
+    /**
+     * Stations that have coordinates, most listened first. With [lat]/[lon]/[radiusMeters] only
+     * those around that point are returned; without them, the most listened in the world.
+     */
+    suspend fun searchGeo(
+        lat: Double? = null,
+        lon: Double? = null,
+        radiusMeters: Int? = null,
+        limit: Int,
+    ): List<Station> {
+        val body = get("json/stations/search") {
+            addQueryParameter("has_geo_info", "true")
+            if (lat != null && lon != null && radiusMeters != null) {
+                addQueryParameter("geo_lat", lat.toString())
+                addQueryParameter("geo_long", lon.toString())
+                addQueryParameter("geo_distance", radiusMeters.toString())
+            }
+            addQueryParameter("order", "clickcount")
+            addQueryParameter("reverse", "true")
+            addQueryParameter("hidebroken", "true")
+            addQueryParameter("limit", limit.toString())
+        }
+        return stations(body)
+            .filter { it.lat != null && it.lon != null && !(it.lat == 0.0 && it.lon == 0.0) }
+            // Here the same name in two places is two different stations.
+            .distinctBy { Triple(it.name.lowercase(), it.lat, it.lon) }
+            .toList()
+    }
+
+    private fun stations(body: String): Sequence<Station> =
+        json.decodeFromString<List<StationDto>>(body)
             .asSequence()
             .map {
                 Station(
@@ -95,10 +131,6 @@ class RadioBrowserApi(
                 )
             }
             .filter { it.name.isNotBlank() && it.url.startsWith("http") }
-            // The directory holds duplicates of popular stations: keep the most listened one.
-            .distinctBy { it.name.lowercase() }
-            .toList()
-    }
 
     suspend fun countries(): List<Country> {
         val body = get("json/countries") {

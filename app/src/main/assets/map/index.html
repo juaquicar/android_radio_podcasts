@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<link rel="stylesheet" href="maplibre-gl.css">
+<style>
+  html, body { margin: 0; height: 100%; background: #0B0F14; overflow: hidden; }
+  #map { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: #0B0F14; }
+  body { -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+  .maplibregl-ctrl-attrib { background: rgba(11, 15, 20, .75) !important; color: #9FAAB8; font: 11px sans-serif; }
+  .maplibregl-ctrl-attrib a, .maplibregl-ctrl-attrib-inner { color: #9FAAB8; }
+  .maplibregl-ctrl-attrib-button { filter: invert(1); opacity: .6; }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<script src="maplibre-gl.js"></script>
+<script>
+// The host app is reached through the `Android` bridge; outside the app (a desktop browser) calls are no-ops.
+const host = window.Android || { ready() {}, moved() {}, station() {}, stations() {}, failed() {} };
+const params = new URLSearchParams(location.search);
+const num = (key, fallback) => { const v = parseFloat(params.get(key)); return Number.isFinite(v) ? v : fallback; };
+
+const AMBER = '#FFB74D', CYAN = '#4DD0E1', DARK = '#0B0F14';
+const CLUSTER_MAX_ZOOM = 11;
+const features = [];
+let playing = '';
+let loaded = false;
+let map;
+
+try {
+  map = new maplibregl.Map({
+    container: 'map',
+    style: 'https://tiles.openfreemap.org/styles/dark',
+    center: [num('lon', -3.7), num('lat', 40.2)],
+    zoom: num('zoom', 4.2),
+    minZoom: 1,
+    maxZoom: 15,
+    attributionControl: false,
+    dragRotate: false,
+    pitchWithRotate: false,
+    touchPitch: false,
+  });
+} catch (e) {
+  host.failed();
+}
+
+if (map) {
+  map.touchZoomRotate.disableRotation();
+  map.addControl(new maplibregl.AttributionControl({ compact: true }));
+
+  map.on('style.load', () => {
+    map.setProjection({ type: 'globe' });
+    // Place names in the phone's language when the map data has them.
+    const language = (navigator.language || 'es').slice(0, 2);
+    for (const layer of map.getStyle().layers) {
+      const field = layer.layout && layer.layout['text-field'];
+      if (layer.type === 'symbol' && field && JSON.stringify(field).includes('name')) {
+        map.setLayoutProperty(layer.id, 'text-field',
+          ['coalesce', ['get', 'name:' + language], ['get', 'name:latin'], ['get', 'name']]);
+      }
+    }
+    map.addSource('stations', {
+      type: 'geojson',
+      data: { type: 'FeatureCollection', features },
+      cluster: true,
+      clusterRadius: 44,
+      clusterMaxZoom: CLUSTER_MAX_ZOOM,
+    });
+    map.addLayer({
+      id: 'clusters', type: 'circle', source: 'stations', filter: ['has', 'point_count'],
+      paint: {
+        'circle-color': AMBER,
+        'circle-opacity': 0.92,
+        'circle-radius': ['step', ['get', 'point_count'], 15, 10, 19, 100, 24, 1000, 30],
+        'circle-stroke-color': DARK,
+        'circle-stroke-width': 2,
+      },
+    });
+    map.addLayer({
+      id: 'cluster-count', type: 'symbol', source: 'stations', filter: ['has', 'point_count'],
+      layout: {
+        'text-field': ['get', 'point_count_abbreviated'],
+        'text-font': ['Noto Sans Bold'],
+        'text-size': 13,
+        'text-allow-overlap': true,
+      },
+      paint: { 'text-color': '#2B1700' },
+    });
+    map.addLayer({
+      id: 'points', type: 'circle', source: 'stations', filter: ['!', ['has', 'point_count']],
+      paint: {
+        'circle-color': ['case', ['==', ['get', 'id'], playing], AMBER, CYAN],
+        'circle-radius': ['case', ['==', ['get', 'id'], playing], 11, 8],
+        'circle-stroke-color': '#FFFFFF',
+        'circle-stroke-width': 2,
+      },
+    });
+    map.addLayer({
+      id: 'point-names', type: 'symbol', source: 'stations', filter: ['!', ['has', 'point_count']], minzoom: 8,
+      layout: {
+        'text-field': ['get', 'name'],
+        'text-font': ['Noto Sans Regular'],
+        'text-size': 12,
+        'text-offset': [0, 1.2],
+        'text-anchor': 'top',
+        'text-max-width': 9,
+        'text-optional': true,
+      },
+      paint: { 'text-color': '#E6EAF0', 'text-halo-color': DARK, 'text-halo-width': 1.5 },
+    });
+    loaded = true;
+    host.ready();
+    reportMove();
+  });
+
+  map.on('moveend', reportMove);
+
+  // Fingers are imprecise: hit-test a box around the tap instead of a single pixel.
+  map.on('click', async (event) => {
+    if (!loaded) return;
+    const pad = 14;
+    const box = [[event.point.x - pad, event.point.y - pad], [event.point.x + pad, event.point.y + pad]];
+    const hits = map.queryRenderedFeatures(box, { layers: ['points', 'clusters'] });
+    if (!hits.length) return;
+    const point = hits.find((f) => !f.properties.cluster);
+    if (point) {
+      host.station(point.properties.id);
+      return;
+    }
+    const cluster = hits[0];
+    const source = map.getSource('stations');
+    const clusterId = cluster.properties.cluster_id;
+    const count = cluster.properties.point_count;
+    const expansion = await source.getClusterExpansionZoom(clusterId);
+    // Many stations share the exact same coordinates (a city or a country centre): zooming
+    // never separates them, so they are offered as a list instead.
+    if (count <= 6 || expansion > CLUSTER_MAX_ZOOM || map.getZoom() >= CLUSTER_MAX_ZOOM) {
+      const leaves = await source.getClusterLeaves(clusterId, 300, 0);
+      host.stations(leaves.map((leaf) => leaf.properties.id).join(','));
+    } else {
+      map.easeTo({ center: cluster.geometry.coordinates, zoom: expansion + 0.3, duration: 600 });
+    }
+  });
+}
+
+function reportMove() {
+  if (!loaded) return;
+  const center = map.getCenter();
+  const corner = map.getBounds().getNorthEast();
+  host.moved(center.lat, center.lng, map.getZoom(), center.distanceTo(corner));
+}
+
+/** rows: [[id, name, lon, lat], ...]. Only new stations are sent; the map keeps the rest. */
+function addStations(rows) {
+  for (const row of rows) {
+    features.push({
+      type: 'Feature',
+      geometry: { type: 'Point', coordinates: [row[2], row[3]] },
+      properties: { id: row[0], name: row[1] },
+    });
+  }
+  if (loaded) map.getSource('stations').setData({ type: 'FeatureCollection', features });
+}
+
+function setPlaying(id) {
+  playing = id || '';
+  if (!loaded) return;
+  map.setPaintProperty('points', 'circle-color', ['case', ['==', ['get', 'id'], playing], AMBER, CYAN]);
+  map.setPaintProperty('points', 'circle-radius', ['case', ['==', ['get', 'id'], playing], 11, 8]);
+}
+</script>
+</body>
+</html>

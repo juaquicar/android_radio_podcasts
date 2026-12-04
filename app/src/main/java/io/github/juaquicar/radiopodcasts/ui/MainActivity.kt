@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Podcasts
+import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Radio
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -64,7 +65,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class Tab(val label: String) { HOME("Mi radio"), RADIO("Emisoras"), PODCASTS("Podcasts") }
+private enum class Tab(val label: String) { HOME("Mi radio"), RADIO("Emisoras"), PODCASTS("Podcasts"), MAP("Mapa") }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -72,7 +73,7 @@ private fun App(viewModel: MainViewModel, podcastViewModel: PodcastViewModel, pl
     var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
     var episodePlayerOpen by rememberSaveable { mutableStateOf(false) }
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-    val icons = mapOf(Tab.HOME to Icons.Filled.Radio, Tab.RADIO to Icons.Filled.Search, Tab.PODCASTS to Icons.Filled.Podcasts)
+    val icons = mapOf(Tab.HOME to Icons.Filled.Radio, Tab.RADIO to Icons.Filled.Search, Tab.PODCASTS to Icons.Filled.Podcasts, Tab.MAP to Icons.Filled.Public)
     // The home dial is itself the radio player; a podcast needs the bar everywhere.
     val miniPlayer: @Composable () -> Unit = {
         if (player.currentId != null && (tab != Tab.HOME || player.isPodcast)) {
@@ -87,6 +88,7 @@ private fun App(viewModel: MainViewModel, podcastViewModel: PodcastViewModel, pl
             Tab.HOME -> HomeScreen(viewModel, player, onBrowse = { tab = Tab.RADIO })
             Tab.RADIO -> RadioScreen(viewModel, player)
             Tab.PODCASTS -> PodcastsScreen(podcastViewModel, player)
+            Tab.MAP -> MapScreen(viewModel, player)
         }
     }
 

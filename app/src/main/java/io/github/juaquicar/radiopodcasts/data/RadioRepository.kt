@@ -21,6 +21,14 @@ class RadioRepository(private val dao: StationDao, private val api: RadioBrowser
         limit: Int = 100,
     ): List<Station> = api.search(name, countryCode, state, tag, limit).also { dao.upsertStations(it) }
 
+    /** Stations with coordinates for the map: around a point, or the world's most listened. */
+    suspend fun geoStations(
+        lat: Double? = null,
+        lon: Double? = null,
+        radiusMeters: Int? = null,
+        limit: Int,
+    ): List<Station> = api.searchGeo(lat, lon, radiusMeters, limit).also { dao.upsertStations(it) }
+
     suspend fun topSpain(limit: Int = 60): List<Station> = search(countryCode = "ES", limit = limit)
 
     suspend fun countries(): List<Country> = api.countries()

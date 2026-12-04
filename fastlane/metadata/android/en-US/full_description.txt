@@ -1,0 +1,34 @@
+JQ Radio & Podcasts is a free, open-source app for listening to radio stations and podcasts from around the world. No ads, no sign-up, no trackers.
+
+LIKE A CAR RADIO
+• Your favourite stations are big preset buttons: one tap and it plays.
+• Swipe left or right to move between favourites.
+• In landscape, the dial sits on one side and the presets on the other.
+• When the station announces it, you see the song or programme title.
+
+RADIO
+• Tens of thousands of stations worldwide, with your country's first.
+• Search by name and filter by country, region and type.
+• Music sorted by genre: pop, rock, latin, flamenco, electronic, oldies, urban, jazz and soul, classical.
+• Map: explore stations on the world map and hear what is playing in each place.
+
+PODCASTS
+• Search podcasts, browse the most popular by topic, or add any podcast by its RSS address.
+• Follow your podcasts and resume every episode exactly where you left off.
+• Each episode shows its state: not started, in progress or played.
+• "Now listening" list, playback speed and skip forward and back.
+
+ALWAYS PLAYING
+• Background playback with controls in the notification and on the lock screen.
+• Control from headphones and Bluetooth devices.
+
+YOUR PRIVACY
+• No account, no ads, no analytics.
+• Favourites, subscriptions and progress are stored only on your device.
+
+OPEN SOURCE
+The app is free software under the MIT licence. The station directory comes from Radio Browser, an open community database. Source code: https://github.com/juaquicar/android_radio_podcasts
+
+The app does not host or redistribute audio: it plays streams and episodes from their owners' servers.
+
+Note: the app interface is currently in Spanish.

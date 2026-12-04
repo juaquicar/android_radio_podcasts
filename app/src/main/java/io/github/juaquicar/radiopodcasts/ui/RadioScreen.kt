@@ -213,7 +213,7 @@ private fun Message(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun StationRow(
+fun StationRow(
     station: Station,
     playing: Boolean,
     favorite: Boolean,

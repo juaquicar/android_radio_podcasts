@@ -1,0 +1,32 @@
+JQ Radio & Podcasts es una aplicación libre y gratuita para escuchar emisoras de radio y podcasts de todo el mundo. Sin publicidad, sin registro y sin rastreadores.
+
+COMO LA RADIO DEL COCHE
+• Tus emisoras favoritas son botones de memoria grandes: un toque y suena.
+• Desliza a izquierda o derecha para pasar de una favorita a otra.
+• Con el teléfono en horizontal, el dial queda a un lado y las memorias al otro.
+• Si la emisora lo anuncia, verás el título de la canción o del programa.
+
+RADIO
+• Decenas de miles de emisoras de todo el mundo, con las de tu país primero.
+• Buscador por nombre y filtros por país, región y tipo.
+• Música clasificada por géneros: pop, rock, latina, flamenco y copla, electrónica, éxitos de siempre, urbana, jazz y soul, clásica.
+• Mapa: explora las emisoras sobre el mapa del mundo y escucha lo que suena en cada lugar.
+
+PODCASTS
+• Busca podcasts, explora los más populares por temática o añade cualquiera por su dirección RSS.
+• Sigue tus podcasts y retoma cada episodio justo donde lo dejaste.
+• Cada episodio muestra su estado: sin empezar, en curso o escuchado.
+• Lista «Estoy escuchando», velocidad de reproducción y saltos adelante y atrás.
+
+SIEMPRE SONANDO
+• Reproducción en segundo plano, con controles en la notificación y en la pantalla de bloqueo.
+• Controles desde auriculares y dispositivos Bluetooth.
+
+TU PRIVACIDAD
+• Sin cuenta, sin anuncios y sin analítica.
+• Favoritos, suscripciones y progreso se guardan solo en tu dispositivo.
+
+CÓDIGO ABIERTO
+La aplicación es software libre con licencia MIT. El catálogo de emisoras procede de Radio Browser, una base de datos comunitaria y abierta. El código está en https://github.com/juaquicar/android_radio_podcasts
+
+La aplicación no aloja ni redistribuye audio: reproduce las emisiones y los episodios desde los servidores de sus propietarios.
